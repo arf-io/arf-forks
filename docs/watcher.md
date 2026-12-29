@@ -158,9 +158,9 @@ Each mechanism is marked **decided here, the owner may overrule**.
 
 **Trigger.** For every registered fork the service fetches the fork, runs `arf-forks fetch-upstream` and
 `arf-forks plan --json` in its clean clone, and when a tag is planned starts the fork's take-upstream
-workflow through `workflow_dispatch`. The service replays in its own clone anyway, so the run is not what it
-decides from: the run adds a replay, build and test record in the fork on GitHub, which the owner can read
-without the server. That is the cost of having one publisher (5.3). It dispatches once per fork and tag; it
+workflow through `workflow_dispatch`. The workflow replays, builds, tests and publishes by itself (5.3), also
+without the server: the dispatch starts it sooner than GitHub's schedule does, and starts it at all where
+the schedule does not fire. It dispatches once per fork and tag; it
 dispatches again only if 30 minutes later no run for that tag exists, and at most three times. After the
 third it reports "dispatched three times, no run appeared". GitHub's schedule stays as a second path. A tag
 is not dispatched again because its run failed.
@@ -186,13 +186,32 @@ needs the repository to be a registered fork that has passed `doctor` (5.7), or 
 - `publish` pushes `refs/arf/upstream/T` to the fork's tag `T`, and refuses a differing tag there, as now.
 - New: `arf-forks gate` (5.6) and `watch doctor` (5.7). The note is restricted by the program (5.6).
 
-**The take-upstream workflow**, `.github/workflows/arf-take-upstream.yml`:
+**The take-upstream workflow**, `.github/workflows/arf-take-upstream.yml`. Every fork has the same file:
+`fork/arf-take-upstream.yml` of this repository, with three values filled in (when it runs, and the version
+and the checksum of the release of the program that it downloads). Its tests are
+`tests/flow/take_upstream_workflow.rs`; they run its steps as they stand in the file.
 
-- It accepts `workflow_dispatch` with the input `tag`, and its run name contains the tag.
-- It runs with `contents: read`. It **does not publish**.
-- It replays, builds and tests, and always uploads an artifact `arf-result` holding `result.json`:
-  `{ "tag": "...", "step": "replay|compose|build|test", "report": <the JSON of candidate --report> }`, one
-  such object per tag the run attempted.
+- It starts on a schedule and on `workflow_dispatch` with the input `tag`; its run name contains the tag.
+- It takes one tag a run: the one named, or one of `plan --json`. The plan has at most one tag for each
+  line, and the runs take turns between them, so that a tag that keeps failing on one line does not keep
+  the other waiting. A tag that a line ships already gets its next build when a person names it.
+- Three jobs. `replay` reads only: it makes the release commit with `candidate --date` and hands on four
+  values, the tag, the release, the commit id and the date. `build` reads only: it makes the same commit
+  again, compares the id, and runs the fork's `arf/ci/build.sh` on it. `publish` holds the only token that
+  can write and runs nothing of the checkout: it makes the commit a third time, compares the id, verifies
+  it and publishes it. The same inputs give the same commit id (see the model), so no object passes from a
+  job that has run upstream's code to the job that can write.
+- The token is handed to git for the fork's own address alone, after upstream has been fetched, and no
+  copy of it is written into git's settings.
+- `publish` also runs on a day with nothing new, as far as signing in for a push that pushes nothing: a
+  token that can no longer sign in is seen on that day, not on the day of a release.
+- It always uploads an artifact `arf-result` holding `result.json`, an array with one object for the tag
+  the run attempted: `{ "tag": "...", "step": "replay" | "build" | null, "report": <the JSON of candidate
+  --report> }`. `step` is what failed: `replay` is the replay or the composing, `build` is the fork's build
+  script, which also runs its tests. The array is empty when nothing was new. From the build on, the file
+  is written by a job that has run upstream's code: it is a note for the service and not a proof.
+- The jobs make the checkout their own (`chown`): the program fetches from upstream without the user's git
+  settings, so an exception for the folder (`safe.directory`) does not reach it.
 
 **The build workflow**, `.github/workflows/arf-build.yml`: runs on pushes to `arf-merge/**`, with
 `contents: read`, and provides the check named `build`. Both files are owned paths, so a series cannot change
@@ -202,22 +221,36 @@ The program's report covers the replay and the composing of the release (`failur
 `owned-collision`, `verification` and so on). It does **not** cover a failed build or failed tests; for
 those the workflow states `step`, and the service reads the job log.
 
-**One publisher** (decided here, the owner may overrule). The service publishes every release, also those
-whose replay was clean. The reasons: the workflow token cannot push workflow files; a branch rule that
-admits the workflow token admits every workflow in the repository, including upstream's own; and two
-publishers race. The cost: without the service nothing is released automatically, and GitHub's schedule
-alone only reports. Under the rulesets of 5.9 a person releases through `watch release`; publishing by hand
-with `arf-forks publish` needs an administrator to lift a rule for that time.
+**Who publishes.** The owner's choice: each fork's workflow replays, builds, tests and publishes by itself,
+and the service steps in only where that fails. (An earlier state of this design had the service publish
+everything and the workflow report only.) The workflow publishes a release whose replay was clean and
+whose build passed. The service publishes what the workflow could not: an adapted series after a failed
+replay or build (5.5, 5.6), and a clean release whose push GitHub refused. What that costs and what bounds
+it:
 
-A successful take-upstream run whose tag is still planned is therefore also a job (class `upstream-clean`,
-keyed like `upstream-merge`): the service takes it from the start, without an agent if it applies and passes.
+- A fork has a job with a token that can write. It is the job that runs nothing of the checkout.
+- The workflow token cannot push a change to a file under `.github/workflows/`. A tag in which upstream
+  adds or changes such a file is therefore never published by the workflow: the run fails in `publish`,
+  and the service or a person takes it. No workflow of upstream's comes into a fork unseen that way.
+- Under the rulesets of 5.9 the workflow token would have to be let through, and that lets through every
+  workflow of the repository. Rulesets and a workflow that publishes go together only where upstream's
+  workflows are absent or disabled (question 10).
+- Two publishers can meet. `publish` pushes the line and the tags in one atomic push that names what each
+  ref was when it was looked at, so the second push is refused whole; the service looks at the plan again
+  before it acts.
+- Without the service, a replay that fails waits for a person.
+
+A take-upstream run that failed in `publish` is an `upstream-merge` job like any failed run: the service
+takes it from the start, without an agent if the replay applies and the build passes. A run that succeeded
+while its tag is still planned (a fork whose workflow does not publish) is a job too, class
+`upstream-clean`, keyed like `upstream-merge`.
 
 ### 5.4 Classes of failure (decided here, the owner may overrule)
 
 | class | what | phase 1 |
 | ----- | ---- | ------- |
 | `upstream-merge` | a registered fork's take-upstream workflow failed | acted on |
-| `upstream-clean` | it succeeded and the tag is still planned (not a failure) | acted on |
+| `upstream-clean` | it succeeded and the tag is still planned: the fork's workflow does not publish (not a failure) | acted on |
 | `own-ci` | any other failed run | recorded and reported, with the reason and the brief that would have been given |
 
 A failed run on one of the service's own `arf-merge/*` branches is part of its job and never becomes an
@@ -870,7 +903,8 @@ The `upstream-merge` runs the service acts on are selected by workflow file path
    nothing is installed on the server.
 3. Which credentials does the service get, may two GitHub Apps be created, and may the server have a second
    user for the publisher? **Meanwhile:** a read-only token for the dry run; nothing that can write.
-4. May the service be the only publisher, with take-upstream workflows reporting only? **Meanwhile:** yes.
+4. Answered by the owner's choice: a fork's workflow publishes what it replayed, built and tested, and the
+   service publishes only where that fails (5.3).
 5. May agents be launched for `own-ci` failures, in which repositories, and delivering where? **Meanwhile:**
    report only.
 6. Does the service do the pull request, merge and tag in place of the agent? **Meanwhile:** yes.
@@ -887,7 +921,7 @@ The `upstream-merge` runs the service acts on are selected by workflow file path
 
 ## 10. Out of scope
 
-- The take-upstream workflows themselves, beyond the requirements in 5.3.
+- What a fork's build script covers; the take-upstream workflow runs `arf/ci/build.sh` as it is.
 - A fork's first release (`adopt`), and writing `AGENTS.md` and `ARF-README.md` for forks.
 - Packaging and shipping what a release tag builds.
 - Fixing the old failed runs.
@@ -1075,6 +1109,8 @@ The others (1 to 9, 16, 18 to 26) wait for the stages that build, launch, push a
 - 2026-12-28: first version.
 - 2026-12-28: changed after the adversarial review.
 - 2026-12-28: stage 1 built. Corrected: 5.5 (what the watermark is), 6.3 (the `own-ci` brief).
+- 2026-12-29: the take-upstream workflow is built, and it publishes (5.2, 5.3, question 4): the owner's
+  choice, where this text had the service as the only publisher.
 
 ## Review of 28 Dec 2026: what changed
 

@@ -179,11 +179,29 @@ A fork's workflow names a version and the SHA-256 of its binary, downloads the b
 when the checksum differs and then makes it executable (a downloaded file is not). The binary needs
 git and the system's SQLite library where it runs.
 
+## The workflow in a fork
+
+`fork/arf-take-upstream.yml` is the GitHub Actions workflow that takes upstream's new tags in a fork:
+it replays the patches on the tag, builds and tests the result with the fork's `arf/ci/build.sh`, and
+publishes the release. A fork gets a copy as `.github/workflows/arf-take-upstream.yml` with the three
+marks filled in:
+
+| mark | value |
+| ---- | ----- |
+| `@ARF_CRON@` | when it runs: a cron line in UTC, such as `23 4 * * *` |
+| `@ARF_FORKS_VERSION@` | a release of this program, such as `v2026.12.29.2` |
+| `@ARF_FORKS_SHA256@` | the SHA-256 of that release's `arf-forks-x86_64-linux` |
+
+Its three jobs and what each may do are 5.3 of `docs/watcher.md`. The fork's `arf/ci/build.sh --deps`
+prints the Arch packages the build needs, and `arf/ci/build.sh` builds and tests the checkout it is in.
+A run is also started by hand, with or without a tag (`gh workflow run arf-take-upstream.yml`).
+
 ## Checks
 
 `ci/test.sh` runs what a pull request into `integration` or `main` has to pass: `cargo fmt --check`,
 clippy with warnings as errors, every test, and a floor for line coverage. Run it from anywhere in a
-checkout; it needs `cargo-llvm-cov` and `llvm` besides what building needs.
+checkout; it needs `cargo-llvm-cov` and `llvm` besides what building needs, and `bash` and `jq` for
+the tests that run the steps of the fork's workflow.
 
 The floor is the higher of 70 and the number in `ci/coverage-floor` (a whole percent). When the
 measured coverage is above that number, the script prints the command that raises it; commit the

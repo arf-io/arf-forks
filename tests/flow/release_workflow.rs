@@ -10,7 +10,7 @@ fn text() -> String {
 }
 
 /// The lines of one job: from its key under `jobs:` to the next key of that depth.
-fn job(text: &str, name: &str) -> Vec<String> {
+pub fn job(text: &str, name: &str) -> Vec<String> {
     let key = format!("  {name}:");
     let lines: Vec<&str> = text.lines().collect();
     let from = lines
@@ -24,7 +24,7 @@ fn job(text: &str, name: &str) -> Vec<String> {
         .collect()
 }
 
-fn code(lines: &[String]) -> Vec<&str> {
+pub fn code(lines: &[String]) -> Vec<&str> {
     lines
         .iter()
         .map(|l| l.trim())

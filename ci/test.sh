@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Format, lints, every test, then the line coverage floor: the higher of 70 and ci/coverage-floor.
 # CI is to test new and changed lines and what depends on them; this crate's whole test set runs in under a minute, so all of it runs.
-# Needs: git, rust (with cargo fmt and clippy), cargo-llvm-cov and llvm.
+# Needs: git, rust (with cargo fmt and clippy), cargo-llvm-cov and llvm; bash and jq for the tests
+# that run the steps of the fork's workflow.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 export CARGO_BUILD_JOBS=2 # the runner is a laptop
