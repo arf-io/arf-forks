@@ -1,0 +1,29 @@
+{
+ "total_count": 1,
+ "workflow_runs": [
+  {
+   "id": 6001,
+   "name": "Take upstream",
+   "head_branch": "main",
+   "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "path": ".github/workflows/arf-take-upstream.yml",
+   "display_title": "Take upstream 4.25.1",
+   "run_number": 1,
+   "event": "schedule",
+   "status": "completed",
+   "conclusion": "failure",
+   "workflow_id": 72,
+   "created_at": "2026-12-22T09:23:00Z",
+   "updated_at": "2026-12-22T09:23:00Z",
+   "run_attempt": 1,
+   "repository": {
+    "id": 1002,
+    "full_name": "example-org/gadget"
+   },
+   "head_repository": {
+    "id": 1002,
+    "full_name": "x/gadget"
+   }
+  }
+ ]
+}

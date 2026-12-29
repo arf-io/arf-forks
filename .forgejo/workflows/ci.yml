@@ -1,0 +1,45 @@
+# Runs on the pull into integration and on the pull into main, never on a branch push or a tag.
+name: CI
+
+on:
+  pull_request:
+    branches: [main, integration]
+
+concurrency:
+  group: arf-forks-ci
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests and coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: archlinux:base-devel
+    steps:
+      # git for the checkout, the build script and the flow tests; llvm reads the coverage data
+      - name: Tools (inside the job container)
+        run: |
+          set -eu
+          pacman -Syu --noconfirm --needed --disable-sandbox \
+            git rust cargo-llvm-cov llvm >/dev/null
+
+      # no test reads this project's history, and the build script asks for HEAD only
+      - name: Checkout (native git)
+        env:
+          FORGEJO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          git init -q "$GITHUB_WORKSPACE/src"
+          cd "$GITHUB_WORKSPACE/src"
+          git -c http.extraheader="Authorization: token ${FORGEJO_TOKEN}" \
+              fetch -q --depth 1 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" "$HEAD_SHA"
+          git checkout -q FETCH_HEAD
+          git rev-parse HEAD
+
+      - name: Checks and coverage floor
+        run: |
+          set -eu
+          cd "$GITHUB_WORKSPACE/src"
+          nice -n 19 ci/test.sh

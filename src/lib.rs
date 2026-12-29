@@ -1,0 +1,23 @@
+#![forbid(unsafe_code)]
+pub mod cli;
+pub mod compose;
+pub mod config;
+pub mod error;
+pub mod git;
+pub mod lock;
+pub mod model;
+pub mod note;
+pub mod owned;
+pub mod plan;
+pub mod promote;
+pub mod publish;
+pub mod release;
+pub mod replay;
+pub mod report;
+pub mod series;
+pub mod status;
+pub mod sync;
+pub mod upstream;
+pub mod verify;
+pub mod version;
+pub mod watch;

@@ -1,0 +1,37 @@
+{
+ "total_count": 1,
+ "jobs": [
+  {
+   "id": 92,
+   "name": "take-upstream",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1
+    },
+    {
+     "name": "Replay the series",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2
+    },
+    {
+     "name": "Build",
+     "status": "completed",
+     "conclusion": "cancelled",
+     "number": 3
+    },
+    {
+     "name": "Test",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 4
+    }
+   ]
+  }
+ ]
+}

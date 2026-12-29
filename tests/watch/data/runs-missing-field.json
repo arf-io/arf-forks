@@ -1,0 +1,28 @@
+{
+ "total_count": 1,
+ "workflow_runs": [
+  {
+   "id": 8001,
+   "name": "CI",
+   "head_branch": "main",
+   "path": ".github/workflows/ci.yml",
+   "display_title": "a commit",
+   "run_number": 1,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "failure",
+   "workflow_id": 81,
+   "created_at": "2026-12-24T08:00:00Z",
+   "updated_at": "2026-12-24T08:00:00Z",
+   "run_attempt": 1,
+   "repository": {
+    "id": 1004,
+    "full_name": "example-org/notes-app"
+   },
+   "head_repository": {
+    "id": 1004,
+    "full_name": "x/notes-app"
+   }
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+[package]
+name = "arf-forks"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+description = "Move the Arf! Arch! forks of upstream projects forward"
+
+[dependencies]
+lexopt = "0.3"
+regex = "1"
+# The system's SQLite, never the `bundled` one.
+rusqlite = "0.31"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+
+[profile.dev]
+debug = "line-tables-only"

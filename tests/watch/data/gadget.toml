@@ -1,0 +1,14 @@
+[fork]
+name = "gadget"
+[upstream]
+url = "https://upstream.example/gadget.git"
+tags = '^4\.\d+\.\d+$'
+series = '^(\d+\.\d+)\.'
+[lines]
+main = "main"
+next = "next"
+[identity]
+name = "Some Name"
+email = "name@example.org"
+[owned]
+paths = ["ARF-README.md", "arf/", ".github/README.md", ".github/workflows/arf-*.yml"]

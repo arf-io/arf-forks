@@ -1,0 +1,58 @@
+[
+ {
+  "id": 1001,
+  "name": "widget",
+  "full_name": "example-org/widget",
+  "private": false,
+  "fork": false,
+  "default_branch": "main",
+  "archived": false,
+  "disabled": false,
+  "owner": {
+   "login": "example-org",
+   "type": "Organization"
+  }
+ },
+ {
+  "id": 1002,
+  "name": "gadget",
+  "full_name": "example-org/gadget",
+  "private": false,
+  "fork": false,
+  "default_branch": "main",
+  "archived": false,
+  "disabled": false,
+  "owner": {
+   "login": "example-org",
+   "type": "Organization"
+  }
+ },
+ {
+  "id": 1003,
+  "name": "sprocket",
+  "full_name": "example-org/sprocket",
+  "private": false,
+  "fork": false,
+  "default_branch": "main",
+  "archived": false,
+  "disabled": false,
+  "owner": {
+   "login": "example-org",
+   "type": "Organization"
+  }
+ },
+ {
+  "id": 1004,
+  "name": "notes-app",
+  "full_name": "example-org/notes-app",
+  "private": false,
+  "fork": false,
+  "default_branch": "main",
+  "archived": false,
+  "disabled": false,
+  "owner": {
+   "login": "example-org",
+   "type": "Organization"
+  }
+ }
+]

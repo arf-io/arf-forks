@@ -1,0 +1,14 @@
+[fork]
+name = "widget"
+[upstream]
+url = "https://upstream.example/widget.git"
+tags = '^\d+\.\d+$'
+series = '^(\d+)\.'
+[lines]
+main = "main"
+next = "next"
+[identity]
+name = "Some Name"
+email = "name@example.org"
+[owned]
+paths = ["ARF-README.md", "arf/", "docs/fork/part-00.md", "docs/fork/part-01.md", "docs/fork/part-02.md", "docs/fork/part-03.md", "docs/fork/part-04.md", "docs/fork/part-05.md", "docs/fork/part-06.md", "docs/fork/part-07.md", "docs/fork/part-08.md", "docs/fork/part-09.md", "docs/fork/part-10.md", "docs/fork/part-11.md", "docs/fork/part-12.md", "docs/fork/part-13.md", "docs/fork/part-14.md", "docs/fork/part-15.md", "docs/fork/part-16.md", "docs/fork/part-17.md", "docs/fork/part-18.md", "docs/fork/part-19.md", "docs/fork/part-20.md", "docs/fork/part-21.md", "docs/fork/part-22.md", "docs/fork/part-23.md", "docs/fork/part-24.md", "docs/fork/part-25.md", "docs/fork/part-26.md", "docs/fork/part-27.md", "docs/fork/part-28.md", "docs/fork/part-29.md", "docs/fork/part-30.md", "docs/fork/part-31.md", "docs/fork/part-32.md", "docs/fork/part-33.md", "docs/fork/part-34.md", "docs/fork/part-35.md", "docs/fork/part-36.md", "docs/fork/part-37.md", "docs/fork/part-38.md", "docs/fork/part-39.md"]

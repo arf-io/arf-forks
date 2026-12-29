@@ -1,0 +1,14 @@
+[fork]
+name = "sprocket"
+[upstream]
+url = "https://upstream.example/sprocket.git"
+tags = '^v\d+(\.\d+)+$'
+series = '^v(\d+)\.'
+[lines]
+main = "main"
+next = "next"
+[identity]
+name = "Some Name"
+email = "name@example.org"
+[owned]
+paths = ["ARF-README.md", "arf/", ".github/README.md", ".github/workflows/arf-*.yml"]

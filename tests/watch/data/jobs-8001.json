@@ -1,0 +1,39 @@
+{
+ "total_count": 2,
+ "jobs": [
+  {
+   "id": 93,
+   "name": "lint",
+   "status": "completed",
+   "conclusion": "success",
+   "steps": [
+    {
+     "name": "Lint",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1
+    }
+   ]
+  },
+  {
+   "id": 94,
+   "name": "test",
+   "status": "completed",
+   "conclusion": "failure",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1
+    },
+    {
+     "name": "Run the tests",
+     "status": "completed",
+     "conclusion": "failure",
+     "number": 2
+    }
+   ]
+  }
+ ]
+}
