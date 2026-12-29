@@ -165,6 +165,20 @@ A refusal changes nothing on the remote and no branch or tag here:
 | the push is refused: the line moved, was rewound or deleted, the tag appeared, a hook says no | 7 |
 | outcome unknown: the push failed and the remote cannot be listed, or has only one of the line and the tag at the merge commit | 7 |
 
+## Releases
+
+A release is the binary of one commit of `main` with its checksum. The workflow `release`
+(`.github/workflows/release.yml`) makes it in the public repository, started by hand on `main` with the
+version that `main` is (`v2026.12.29.2`). One job builds in `archlinux:base-devel`, the image the forks'
+jobs run in, and can write nothing; a second job, which checks nothing out and runs nothing of the
+project, checks the binary against its checksum and publishes `arf-forks-x86_64-linux` and `SHA256SUMS`.
+It also sets the tag. A release that exists is never replaced, and the run refuses a version other
+than the one the commit on `main` names in the first line of its message (`arf-forks 2026.12.29.2`).
+
+A fork's workflow names a version and the SHA-256 of its binary, downloads the binary, refuses it
+when the checksum differs and then makes it executable (a downloaded file is not). The binary needs
+git and the system's SQLite library where it runs.
+
 ## Checks
 
 `ci/test.sh` runs what a pull request into `integration` or `main` has to pass: `cargo fmt --check`,

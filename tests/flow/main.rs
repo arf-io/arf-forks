@@ -8,6 +8,7 @@ mod lines;
 mod plan;
 mod promote;
 mod release;
+mod release_workflow;
 mod review;
 mod stray;
 mod upstream;

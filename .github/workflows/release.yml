@@ -1,0 +1,102 @@
+# Builds the program and publishes it as a release with a checksum. Started by hand on `main`, for
+# the version that `main` is. The forks' workflows download the binary and check it against the
+# checksum they pin. Two jobs: the one that builds can write nothing; the one that can write runs
+# nothing of the project. tests/flow/release_workflow.rs holds this file to that.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to release, as it is tagged where the program is developed (v2026.12.29.2)
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    # The image the forks' jobs run in: a binary built here starts there.
+    container: archlinux:base-devel
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Before the checkout: without git it downloads an archive, and the program would not know its commit.
+      - name: Install git, rust and sqlite
+        run: pacman -Syu --noconfirm --needed git rust sqlite
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cargo build --release --locked
+
+      - name: Pack it with its checksum
+        run: |
+          mkdir out
+          install -m 755 target/release/arf-forks out/arf-forks-x86_64-linux
+          out/arf-forks-x86_64-linux --version
+          out/arf-forks-x86_64-linux --version | grep -v -e unknown -e dirty
+          cd out
+          sha256sum arf-forks-x86_64-linux > SHA256SUMS
+          cat SHA256SUMS
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arf-forks-release
+          path: out/
+          if-no-files-found: error
+
+  publish:
+    name: publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # No checkout, and nothing of the project runs here: this job holds the token that can write.
+      # The commit on main says which version it is, in the first line of its message.
+      - name: Refuse what is not a version, any branch but main, and a version that main is not
+        run: |
+          [[ $VERSION =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] || { echo "not a version: $VERSION"; exit 2; }
+          [[ $GITHUB_REF == refs/heads/main ]] || { echo "a release is made from main, not from $GITHUB_REF"; exit 2; }
+          is=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.commit.message | split("\n")[0]')
+          [[ $is == "arf-forks ${VERSION#v}" ]] || { echo "main is \"$is\", not arf-forks ${VERSION#v}"; exit 2; }
+
+      - name: Fetch what the build made
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name arf-forks-release --dir out
+
+      - name: Check it against its checksum
+        run: |
+          cd out
+          test "$(ls | LC_ALL=C sort | tr '\n' ' ')" = "SHA256SUMS arf-forks-x86_64-linux "
+          sha256sum --check --strict SHA256SUMS
+
+      # An existing release of that name is never replaced: the command refuses.
+      - name: Publish
+        run: |
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "arf-forks ${VERSION#v}" \
+            --notes "Built from commit ${GITHUB_SHA} in archlinux:base-devel. sha256 of arf-forks-x86_64-linux: $(cut -d' ' -f1 out/SHA256SUMS)" \
+            out/arf-forks-x86_64-linux out/SHA256SUMS
